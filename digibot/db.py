@@ -77,7 +77,7 @@ def init_db():
     );
     CREATE TABLE IF NOT EXISTS leads (
       id INTEGER PRIMARY KEY, tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-      name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+      name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', source_ref TEXT NOT NULL DEFAULT '',
       service_interest TEXT NOT NULL DEFAULT '', location TEXT NOT NULL DEFAULT '', budget TEXT NOT NULL DEFAULT '',
       source TEXT NOT NULL DEFAULT 'manual', campaign TEXT NOT NULL DEFAULT '', preferred_language TEXT NOT NULL DEFAULT '',
       consent_status TEXT NOT NULL DEFAULT 'unknown', consent_at TEXT NOT NULL DEFAULT '', consent_source TEXT NOT NULL DEFAULT '',
@@ -127,10 +127,11 @@ def init_db():
     """
     with _lock, session() as db:
         db.executescript(schema)
-        for table, column, definition in (("users", "phone", "TEXT NOT NULL DEFAULT ''"), ("leads", "workflow_step", "INTEGER NOT NULL DEFAULT 0"), ("tenants", "google_webhook_key", "TEXT NOT NULL DEFAULT ''"), ("leads", "call_consent_status", "TEXT NOT NULL DEFAULT 'unknown'"), ("leads", "whatsapp_consent_status", "TEXT NOT NULL DEFAULT 'unknown'"), ("leads", "last_inbound_at", "TEXT NOT NULL DEFAULT ''"), ("tenants", "whatsapp_template_name", "TEXT NOT NULL DEFAULT ''"), ("tenants", "whatsapp_template_language", "TEXT NOT NULL DEFAULT 'en'"), ("tenants", "voice_agent_stream_url", "TEXT NOT NULL DEFAULT ''")):
+        for table, column, definition in (("users", "phone", "TEXT NOT NULL DEFAULT ''"), ("leads", "workflow_step", "INTEGER NOT NULL DEFAULT 0"), ("leads", "source_ref", "TEXT NOT NULL DEFAULT ''"), ("tenants", "google_webhook_key", "TEXT NOT NULL DEFAULT ''"), ("leads", "call_consent_status", "TEXT NOT NULL DEFAULT 'unknown'"), ("leads", "whatsapp_consent_status", "TEXT NOT NULL DEFAULT 'unknown'"), ("leads", "last_inbound_at", "TEXT NOT NULL DEFAULT ''"), ("tenants", "whatsapp_template_name", "TEXT NOT NULL DEFAULT ''"), ("tenants", "whatsapp_template_language", "TEXT NOT NULL DEFAULT 'en'"), ("tenants", "voice_agent_stream_url", "TEXT NOT NULL DEFAULT ''")):
             existing = {row[1] for row in db.execute("PRAGMA table_info(" + table + ")").fetchall()}
             if column not in existing:
                 db.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition)
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS leads_source_ref_unique ON leads(tenant_id,source,source_ref) WHERE source_ref<>''")
         defaults = [
             ("Starter · Real estate", "real_estate", "monthly", 4999, 3000, 1200, 5000, '["Leads","WhatsApp","Calls"]'),
             ("Growth · Hostel", "hostel", "monthly", 7999, 6000, 2400, 10000, '["Leads","WhatsApp","Calls","Calendar"]'),
