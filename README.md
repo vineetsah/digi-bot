@@ -64,3 +64,14 @@ Tenant-specific credentials are stored encrypted in SQLite using the application
 6. Set production storage, PostgreSQL, queue workers, scheduled expiry deletion, backups, logs, alerting, rate limits, and a tested restore procedure.
 
 The platform intentionally does not infer phone numbers from ad clicks. A lead must submit a form or start a messaging conversation and provide contact details.
+
+## Evaluation and demo readiness
+
+See [TEST_MATRIX.md](TEST_MATRIX.md) for the function-by-function evaluation matrix, boundary cases, Mermaid implementation flow, pilot release gates, and known test gaps. Run the current automated suite with:
+
+```sh
+python3 -m unittest discover -s tests -v
+node --check static/app.js
+```
+
+The automated suite is a baseline for a **10-tenant demo**, not a load or production certification. The demo can exercise the UI, tenant setup, lead workflows, and sandbox integrations. Do not connect live calling or messaging until each provider sandbox and consent path has passed the matrix checks. The current deployment uses a local SQLite database and an in-process scheduler; production needs managed PostgreSQL, durable queue workers, secret management, backup/restore, monitoring, and a multi-worker deployment.
