@@ -62,3 +62,59 @@ flowchart TD
     S --> T[Schedule reminder call at meeting start minus 30 minutes]
     U[Subscription worker] -->|Expiry / renewal / retention| V[Notify admin, pause or restore tenant, enforce deletion deadline]
 ```
+
+## ASCII implementation flow
+
+```text
+                         +-----------------------------+
+                         | Admin provisions tenant and |
+                         | plan; configures assets,     |
+                         | consent, hours and channels  |
+                         +--------------+--------------+
+                                        |
+                                        v
+                      +-----------------+------------------+
+                      |             Lead arrives           |
+                      +---+---------------+-------------+--+
+                          |               |             |
+                    Manual / CSV     Meta / Google    WhatsApp inbound
+                          |               |             |
+                          v               v             v
+                    Validate phone   Verify signature  Resolve sender
+                    and consent       / tenant key     + timestamp
+                          |               |             |
+                          +-------+-------+             v
+                                  |                  Classify intent
+                                  v                      |
+                           Save lead + event             +---- STOP
+                                  |                      |      |
+                                  v                      |      v
+                        Consent allows outreach?         |  Opt out channel
+                           /            \               |
+                         no              yes             +---- Human / meeting
+                         |                |              |       |
+                         v                v              |       v
+                    Staff review    Tenant follow-up     |   Notify staff with
+                                    sequence starts      |   lead summary
+                                      /       \          |
+                                     v         v         |
+                              Match/send docs  Call       |
+                                     \         /         |
+                                      v       v          |
+                                  Record outcome <-------+
+                                      |
+                                 Outcome agreed?
+                                      |
+                                      v
+                           Human confirms appointment
+                                      |
+                                      v
+                          Create Google Calendar event
+                          + send meeting details by WA
+                                      |
+                                      v
+                         Schedule reminder call for T-30m
+
+      Subscription worker: renewal reminder -> pause at expiry ->
+      restore on renewal, or delete after the 30-day recovery window.
+```
