@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7f8">
+  <title>Digi Bot · Lead operations</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+  <main id="auth" class="auth-shell hidden">
+    <section class="auth-brand">
+      <div class="brand-mark">db</div>
+      <div class="eyebrow">DIGI BOT · SERVICE GROWTH</div>
+      <h1>Every enquiry,<br><em>handled with care.</em></h1>
+      <p>Route leads, share the right details, and bring a person into the conversation when it matters.</p>
+      <div class="auth-note"><span class="live-dot"></span> Bangalore pilot · India hosted</div>
+    </section>
+    <section class="auth-card">
+      <div class="auth-card-top"><span class="eyebrow" id="auth-step">WELCOME</span><span class="tiny-status">SECURE ACCESS</span></div>
+      <div id="setup-form" class="hidden">
+        <h2>Set up your platform</h2><p class="muted">Create the first platform admin. MFA is required.</p>
+        <form id="setup-form-el" class="stack-form">
+          <label>Your name<input name="name" required autocomplete="name" placeholder="Name"></label>
+          <label>Work email<input name="email" required type="email" autocomplete="email" placeholder="you@company.com"></label>
+          <label>Password<input name="password" required type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
+          <button class="btn primary full">Create admin account <span>↗</span></button>
+        </form>
+      </div>
+      <div id="mfa-setup" class="hidden">
+        <h2>Connect an authenticator</h2><p class="muted">Add this secret to Google Authenticator, 1Password, or another TOTP app, then enter its current six-digit code.</p>
+        <div class="secret-box"><small>SETUP SECRET</small><code id="mfa-secret"></code></div>
+        <div class="secret-box uri-box"><small>AUTHENTICATOR URI</small><code id="mfa-uri"></code></div>
+        <form id="mfa-setup-el" class="stack-form"><label>6-digit code<input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"></label><button class="btn primary full">Verify and continue <span>↗</span></button></form>
+      </div>
+      <div id="login-form" class="hidden">
+        <h2>Sign in</h2><p class="muted">Use your email, password, and authenticator code.</p>
+        <form id="login-form-el" class="stack-form">
+          <label>Email<input name="email" required type="email" autocomplete="username" placeholder="you@company.com"></label>
+          <label>Password<input name="password" required type="password" autocomplete="current-password" placeholder="Your password"></label>
+          <label>Authenticator code<input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"></label>
+          <button class="btn primary full">Sign in <span>↗</span></button>
+        </form>
+      </div>
+      <div class="auth-foot">Private tenant workspaces <span>·</span> Role-based access <span>·</span> MFA</div>
+    </section>
+  </main>
+
+  <div id="app" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">db</div><div><b>Digi Bot</b><small>LEAD OPERATIONS</small></div></div>
+      <div class="workspace-switch"><span class="workspace-icon">◈</span><span><small>WORKSPACE</small><b id="workspace-name">Platform</b></span><span class="chevron">⌄</span></div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav id="nav">
+        <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-item" data-view="leads"><span>↗</span> Leads <i id="nav-lead-count"></i></button>
+        <button class="nav-item" data-view="assets"><span>▧</span> Portfolio & assets</button>
+        <button class="nav-item tenant-only" data-view="team"><span>♙</span> Read-only staff</button>
+        <div class="nav-label admin-nav">ADMINISTRATION</div>
+        <button class="nav-item platform-only" data-view="tenants"><span>▦</span> Tenants <i id="nav-tenant-count"></i></button>
+        <button class="nav-item platform-only" data-view="plans"><span>◌</span> Plans & billing</button>
+        <button class="nav-item tenant-only" data-view="settings"><span>⚙</span> Tenant settings</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">?</div><div><b>Need a hand?</b><small>Open the pilot runbook</small></div><span>↗</span></div><button id="logout" class="logout"><span>⇥</span> Sign out</button></div>
+    </aside>
+    <section class="main-area">
+      <header class="topbar"><div class="crumb"><span id="crumb-workspace">Platform</span><span>/</span><b id="crumb-view">Overview</b></div><div class="top-actions"><button id="notification-button" class="icon-button" title="Notifications">♧<i id="notification-dot" class="notification-dot hidden"></i></button><div class="top-divider"></div><div class="profile"><div class="avatar" id="avatar">DB</div><div><b id="profile-name">Platform admin</b><small id="profile-role">ADMINISTRATOR</small></div><span class="chevron">⌄</span></div></div></header>
+      <div id="notification-popover" class="notification-popover hidden"></div>
+      <div id="page" class="page-content"></div>
+    </section>
+  </div>
+  <div id="modal-root"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
