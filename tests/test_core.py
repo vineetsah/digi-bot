@@ -128,6 +128,27 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM leads WHERE tenant_id=?", (tid,)).fetchone()[0], 1)
         self.assertEqual(self.request("POST", "/webhooks/google-ads", {"lead_id":"g-2","user_column_data":[{"column_id":"phone_number","string_value":"+12345678"}]}, query=query)["status"], 201)
 
+    def test_ten_tenant_demo_capacity_and_meeting_boundaries(self):
+        admin = self._admin_cookie()
+        tenant_ids = []
+        for i in range(10):
+            response = self.request("POST", "/api/tenants", {"name":f"Pilot {i}","admin_email":f"tenant{i}@example.test","admin_password":"q"*16}, admin)
+            self.assertEqual(response["status"], 201)
+            tenant_ids.append(response["json"]["tenant"]["id"])
+        with db.session() as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM tenants").fetchone()[0], 10)
+        self.assertEqual(self.request("PUT", f"/api/tenants/{tenant_ids[0]}", {"timezone":"Mars/Olympus"}, admin)["status"], 400)
+        lead = self.request("POST", "/api/leads", {"tenant_id":tenant_ids[0],"phone":"+919876543210","name":"Boundary Lead"}, admin)
+        lead_id = lead["json"]["lead"]["id"]
+        self.assertEqual(self.request("POST", f"/api/leads/{lead_id}/outcome", {"outcome":"Agreed"}, admin)["status"], 200)
+        start = datetime.now(timezone.utc) + timedelta(days=1)
+        for end in (start, start-timedelta(minutes=1), start+timedelta(hours=9)):
+            result = self.request("POST", f"/api/leads/{lead_id}/schedule", {"start":start.isoformat(),"end":end.isoformat()}, admin)
+            self.assertEqual(result["status"], 400)
+        distant = start + timedelta(days=731)
+        result = self.request("POST", f"/api/leads/{lead_id}/schedule", {"start":distant.isoformat(),"end":(distant+timedelta(hours=1)).isoformat()}, admin)
+        self.assertEqual(result["status"], 400)
+
     def test_body_size_and_bad_content_length(self):
         raw = b"{}"
         env = {"CONTENT_LENGTH": str(server.MAX_UPLOAD_BYTES*2 + 1024*1024 + 1), "wsgi.input": io.BytesIO(raw)}
