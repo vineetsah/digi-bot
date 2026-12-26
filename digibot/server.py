@@ -631,6 +631,11 @@ def _route_api(method, path, environ, start_response, db):
                 continue
             if key in ("languages", "business_hours", "sequence", "staff_phones"):
                 value = json.dumps(value, ensure_ascii=False)
+            if key == "timezone":
+                try:
+                    ZoneInfo(str(value))
+                except (ZoneInfoNotFoundError, TypeError):
+                    return _response(start_response, 400, {"error": "Timezone must be a valid IANA timezone"})
             if key in ("meta_access_token", "meta_verify_token", "whatsapp_access_token", "exotel_key", "exotel_token"):
                 value = seal(value) if value else ""
             changes[key] = value
@@ -818,6 +823,14 @@ def _route_api(method, path, environ, start_response, db):
             end_dt = _parse_iso(body.get("end"))
             if not start_dt or not end_dt or start_dt <= datetime.now(timezone.utc) or end_dt <= start_dt:
                 return _response(start_response, 400, {"error": "Meeting start must be in the future and end must be after start"})
+            if end_dt - start_dt > timedelta(hours=8):
+                return _response(start_response, 400, {"error": "Meeting duration cannot exceed 8 hours"})
+            if start_dt > datetime.now(timezone.utc) + timedelta(days=730):
+                return _response(start_response, 400, {"error": "Meeting must be scheduled within the next 2 years"})
+            try:
+                tenant_tz = ZoneInfo(tenant.get("timezone") or "Asia/Kolkata")
+            except (ZoneInfoNotFoundError, TypeError):
+                return _response(start_response, 400, {"error": "Tenant timezone is invalid; update it before scheduling"})
             if not _active_tenant(tenant):
                 return _response(start_response, 402, {"error": "Tenant subscription is expired or inactive"})
             try:
@@ -826,7 +839,7 @@ def _route_api(method, path, environ, start_response, db):
                 return _response(start_response, 502, {"error": str(exc)})
             reminder_at = max(datetime.now(timezone.utc), start_dt - timedelta(minutes=30))
             db.execute("INSERT INTO meeting_reminders(tenant_id,lead_id,calendar_event_id,starts_at,reminder_at,created_at) VALUES(?,?,?,?,?,?)", (tenant["id"], lead_id, result.get("id", ""), start_dt.isoformat(), reminder_at.isoformat(), store.now_iso()))
-            message = "Your in-person meeting with " + tenant["name"] + " is confirmed for " + start_dt.astimezone(ZoneInfo(tenant.get("timezone") or "Asia/Kolkata")).strftime("%d %b %Y at %I:%M %p") + ". Address: " + (body.get("location") or tenant.get("address", "")) + ". Contact: " + (tenant.get("phone") or tenant.get("whatsapp_number", "")) + "."
+            message = "Your in-person meeting with " + tenant["name"] + " is confirmed for " + start_dt.astimezone(tenant_tz).strftime("%d %b %Y at %I:%M %p") + ". Address: " + (body.get("location") or tenant.get("address", "")) + ". Contact: " + (tenant.get("phone") or tenant.get("whatsapp_number", "")) + "."
             if result.get("htmlLink"):
                 message += " Calendar: " + result["htmlLink"]
             whatsapp_status = "suppressed"
